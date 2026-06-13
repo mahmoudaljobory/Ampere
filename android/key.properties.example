@@ -1,0 +1,7 @@
+# انسخ هذا الملف إلى android/key.properties وعبّئ القيم
+# لا ترفع key.properties أو ملف .jks إلى Git أبداً
+
+storePassword=كلمة_سر_المخزن
+keyPassword=كلمة_سر_المفتاح
+keyAlias=ampere-upload
+storeFile=../upload-keystore.jks
