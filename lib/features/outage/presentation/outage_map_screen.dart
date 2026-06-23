@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/bottom_sheet_scaffold.dart';
+import '../../../core/widgets/screen_description.dart';
 import '../data/outage_repository.dart';
 
 class OutageMapScreen extends StatefulWidget {
@@ -37,14 +39,9 @@ class _OutageMapScreenState extends State<OutageMapScreen> {
     final note = TextEditingController();
 
     if (!mounted) return;
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-          child: Column(
+    await showAmpereBottomSheet(
+      context,
+      builder: (ctx, setS) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('سجّل تجهيز منطقتك اليوم',
@@ -94,8 +91,6 @@ class _OutageMapScreenState extends State<OutageMapScreen> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -115,12 +110,8 @@ class _OutageMapScreenState extends State<OutageMapScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
               children: [
-                Text(
+                const ScreenDescription(
                   'تقارير الجيران خلال 24 ساعة — ساعات تجهيز الوطني حسب المنطقة.',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: AmpereColors.darkMuted),
                 ),
                 const SizedBox(height: 12),
                 if (_summaries.isEmpty)

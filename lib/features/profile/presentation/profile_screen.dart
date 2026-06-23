@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
-import '../../ampere/data/device_catalog.dart';
-import '../../ampere/domain/device.dart';
+import '../../../core/widgets/alert_box.dart';
+import '../../../core/widgets/bottom_sheet_scaffold.dart';
+import '../../../core/widgets/device_picker_sheet.dart';
+import '../../../core/widgets/stat_column.dart';
 import '../../report/presentation/report_card.dart';
 import '../../viral/presentation/viral_hub_screen.dart';
 import '../../viral/truth_paper.dart';
@@ -70,16 +72,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
               if (state.overGenerator)
-                _alert(
-                  context,
+                AlertBox(
                   color: AmpereColors.overload,
                   icon: Icons.warning_amber_rounded,
                   text:
                       'حملك الكلي ${state.totalLoadAmps.toStringAsFixed(1)} أمبير يتجاوز اشتراكك بالمولدة (${state.generatorAmps.toStringAsFixed(0)} أمبير) — عند القطع راح يطفي القاطع.',
                 )
               else if (state.nearNationalLimit)
-                _alert(
-                  context,
+                AlertBox(
                   color: AmpereColors.warn,
                   icon: Icons.info_outline,
                   text:
@@ -114,28 +114,6 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _alert(BuildContext context,
-          {required Color color,
-          required IconData icon,
-          required String text}) =>
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: color.withOpacity(.12),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(.5)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: color),
-            const SizedBox(width: 10),
-            Expanded(
-                child:
-                    Text(text, style: Theme.of(context).textTheme.bodySmall)),
-          ],
-        ),
-      );
-
   void _openCapacity(BuildContext context) {
     final cubit = context.read<ProfileCubit>();
     final s = cubit.state;
@@ -144,14 +122,9 @@ class ProfileScreen extends StatelessWidget {
     final price = TextEditingController(text: s.ampPrice.toStringAsFixed(0));
     double nationalHours = s.nationalHoursPerDay;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(
-          builder: (ctx, setSheet) => Column(
+    showAmpereBottomSheet(
+      context,
+      builder: (ctx, setSheet) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -211,47 +184,17 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
-        ),
-      ),
     );
   }
 
   void _addDevice(BuildContext context) {
     final cubit = context.read<ProfileCubit>();
-    final byCategory = <String, List<Device>>{};
-    for (final d in deviceCatalog) {
-      byCategory.putIfAbsent(d.category, () => []).add(d);
-    }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .75,
-        builder: (ctx, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.all(16),
-          children: [
-            for (final entry in byCategory.entries) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(entry.key,
-                    style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                        color: AmpereColors.volt, fontWeight: FontWeight.w700)),
-              ),
-              ...entry.value.map((d) => ListTile(
-                    title: Text(d.name),
-                    trailing: Text('${d.watts.round()} واط'),
-                    onTap: () {
-                      cubit.addDevice(HomeDevice(
-                          deviceId: d.id, name: d.name, watts: d.watts));
-                      Navigator.pop(ctx);
-                    },
-                  )),
-            ],
-          ],
-        ),
-      ),
+    showDevicePickerSheet(
+      context,
+      onPick: (d) {
+        cubit.addDevice(HomeDevice(
+            deviceId: d.id, name: d.name, watts: d.watts));
+      },
     );
   }
 }
@@ -319,14 +262,18 @@ class _LoadGauge extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _cap(context, 'قاطع الوطني',
-                    '${state.nationalAmps.toStringAsFixed(0)} أمبير'),
-                _cap(context, 'اشتراك المولدة',
-                    '${state.generatorAmps.toStringAsFixed(0)} أمبير'),
-                _cap(context, 'كلفة الوطني',
-                    iqd(state.nationalMonthlyCost)),
-                _cap(context, 'كلفة المولدة',
-                    iqd(state.generatorMonthlyCost)),
+                StatColumn(
+                    label: 'قاطع الوطني',
+                    value: '${state.nationalAmps.toStringAsFixed(0)} أمبير'),
+                StatColumn(
+                    label: 'اشتراك المولدة',
+                    value: '${state.generatorAmps.toStringAsFixed(0)} أمبير'),
+                StatColumn(
+                    label: 'كلفة الوطني',
+                    value: iqd(state.nationalMonthlyCost)),
+                StatColumn(
+                    label: 'كلفة المولدة',
+                    value: iqd(state.generatorMonthlyCost)),
               ],
             ),
           ],
@@ -335,21 +282,6 @@ class _LoadGauge extends StatelessWidget {
     );
   }
 
-  Widget _cap(BuildContext context, String label, String value) => Column(
-        children: [
-          Text(label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AmpereColors.darkMuted)),
-          const SizedBox(height: 2),
-          Text(value,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-        ],
-      );
 }
 
 class _DeviceTile extends StatelessWidget {

@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/screen_description.dart';
 import '../../report/presentation/report_card.dart';
 import '../../viral/truth_paper.dart';
 import '../domain/building_calculator.dart';
@@ -59,12 +60,8 @@ class _BuildingScreenState extends State<BuildingScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
+          const ScreenDescription(
             'وزّع كلفة المولدة بعدالة — كل شقة تدفع حسب سحبها، مو بالتساوي.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AmpereColors.darkMuted),
           ),
           const SizedBox(height: 16),
           TextField(

@@ -3,6 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/breakdown_list.dart';
+import '../../../core/widgets/info_row.dart';
+import '../../../core/widgets/screen_description.dart';
+import '../../../core/widgets/section_label.dart';
+import '../../../core/widgets/stat_column.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../../monitor/presentation/monitor_view.dart';
 import '../../report/presentation/report_card.dart';
@@ -114,12 +119,8 @@ class _CalculatorTabState extends State<_CalculatorTab>
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Text(
+        const ScreenDescription(
           'صمّم منظومتك بنفسك قبل ما تسمع عروض المكاتب — واعرف السعر العادل.',
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(color: AmpereColors.darkMuted),
         ),
         const SizedBox(height: 16),
         Row(children: [
@@ -146,11 +147,7 @@ class _CalculatorTabState extends State<_CalculatorTab>
           label: const Text('استورد من ملف بيتي'),
         ),
         const SizedBox(height: 4),
-        Text('نوع المنظومة',
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        const SectionLabel('نوع المنظومة'),
         const SizedBox(height: 8),
         ...SystemType.values.map((t) => RadioListTile<SystemType>(
               contentPadding: EdgeInsets.zero,
@@ -161,11 +158,7 @@ class _CalculatorTabState extends State<_CalculatorTab>
               onChanged: (v) => setState(() => _type = v!),
             )),
         const SizedBox(height: 8),
-        Text('نوع البطاريات',
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        const SectionLabel('نوع البطاريات'),
         const SizedBox(height: 8),
         SegmentedButton<BatteryChemistry>(
           segments: BatteryChemistry.values
@@ -175,12 +168,8 @@ class _CalculatorTabState extends State<_CalculatorTab>
           onSelectionChanged: (s) => setState(() => _battery = s.first),
         ),
         const SizedBox(height: 16),
-        Text(
-            'ساعات الاحتياط على البطارية: ${_backupHours.toStringAsFixed(0)} ساعة',
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        SectionLabel(
+            'ساعات الاحتياط على البطارية: ${_backupHours.toStringAsFixed(0)} ساعة'),
         Slider(
           value: _backupHours,
           min: 2,
@@ -189,11 +178,7 @@ class _CalculatorTabState extends State<_CalculatorTab>
           label: '${_backupHours.toStringAsFixed(0)} ساعة',
           onChanged: (v) => setState(() => _backupHours = v),
         ),
-        Text('قدرة اللوح الواحد: ${_panelWatts.round()} واط',
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        SectionLabel('قدرة اللوح الواحد: ${_panelWatts.round()} واط'),
         Slider(
           value: _panelWatts,
           min: 450,
@@ -239,25 +224,47 @@ class _SolarResultCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             Row(children: [
-              _stat(context, '${result.panelCount}',
-                  'لوح ${inputs.panelWatts.round()} واط'),
-              _stat(context, '${result.inverterKw}', 'كيلوواط انفرتر'),
+              Expanded(
+                child: StatColumn(
+                  label: 'لوح ${inputs.panelWatts.round()} واط',
+                  value: '${result.panelCount}',
+                  color: AmpereColors.charge,
+                  valueStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: AmpereColors.charge, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Expanded(
+                child: StatColumn(
+                  label: 'كيلوواط انفرتر',
+                  value: '${result.inverterKw}',
+                  color: AmpereColors.charge,
+                  valueStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: AmpereColors.charge, fontWeight: FontWeight.w800),
+                ),
+              ),
               if (result.batteryUnits48v100ah > 0)
-                _stat(context, '${result.batteryUnits48v100ah}',
-                    'بطارية 48V/100Ah'),
+                Expanded(
+                  child: StatColumn(
+                    label: 'بطارية 48V/100Ah',
+                    value: '${result.batteryUnits48v100ah}',
+                    color: AmpereColors.charge,
+                    valueStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        color: AmpereColors.charge, fontWeight: FontWeight.w800),
+                  ),
+                ),
             ]),
             const Divider(height: 28),
-            _row(context, 'قدرة الألواح الكلية',
+            InfoRow('قدرة الألواح الكلية',
                 '${result.pvKw.toStringAsFixed(1)} كيلوواط'),
             if (result.batteryKwh > 0)
-              _row(context, 'سعة البطاريات',
+              InfoRow('سعة البطاريات',
                   '${result.batteryKwh.toStringAsFixed(1)} كواط·س'),
-            _row(context, 'الكلفة التقديرية', iqd(result.estimatedCostIqd),
+            InfoRow('الكلفة التقديرية', iqd(result.estimatedCostIqd),
                 color: AmpereColors.warn),
-            _row(context, 'التوفير الشهري',
+            InfoRow('التوفير الشهري',
                 iqd(result.estimatedMonthlySavingIqd),
                 color: AmpereColors.charge),
-            _row(context, 'استرداد رأس المال',
+            InfoRow('استرداد رأس المال',
                 '${(result.paybackMonths / 12).toStringAsFixed(1)} سنة'),
             const Divider(height: 28),
             Text('كيف حسبناها؟',
@@ -266,41 +273,11 @@ class _SolarResultCard extends StatelessWidget {
                     .titleSmall
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            ...result.breakdown.map((b) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.check,
-                          size: 16, color: AmpereColors.charge),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: Text(b,
-                              style: Theme.of(context).textTheme.bodySmall)),
-                    ],
-                  ),
-                )),
-            ...result.warnings.map((w) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.warning_amber_rounded,
-                          size: 16, color: AmpereColors.warn),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: Text(w,
-                              style: Theme.of(context).textTheme.bodySmall)),
-                    ],
-                  ),
-                )),
+            ...buildBreakdownList(result.breakdown),
+            ...buildWarningList(result.warnings),
             const SizedBox(height: 8),
-            Text(
+            const ScreenDescription(
               'الأسعار تقديرية للاسترشاد وتتغير بالسوق — اعتمد عروضاً من مكاتب موثقة.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AmpereColors.darkMuted),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -330,27 +307,6 @@ class _SolarResultCard extends StatelessWidget {
     );
   }
 
-  Widget _stat(BuildContext context, String value, String label) => Expanded(
-        child: Column(children: [
-          Text(value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: AmpereColors.charge, fontWeight: FontWeight.w800)),
-          Text(label,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall),
-        ]),
-      );
-
-  Widget _row(BuildContext context, String label, String value,
-          {Color color = AmpereColors.volt}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Expanded(child: Text(label)),
-          Text(value,
-              style: TextStyle(fontWeight: FontWeight.w700, color: color)),
-        ]),
-      );
 }
 
 /// ---------------- تبويب 2: الدليل التعليمي ----------------

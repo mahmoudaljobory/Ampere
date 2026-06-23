@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ampere_badge.dart';
 import '../../admin/domain/admin_models.dart';
 import '../../admin/presentation/cubit/admin_cubit.dart';
 import '../data/directory_repository.dart';
@@ -178,8 +179,8 @@ class _ListingsList extends StatelessWidget {
                                 .titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                       ),
-                      if (l.featured) _badge('مُختار', AmpereColors.warn),
-                      if (l.verified) _badge('موثّق', AmpereColors.volt),
+                      if (l.featured) const AmpereBadge('مُختار', AmpereColors.warn),
+                      if (l.verified) const AmpereBadge('موثّق', AmpereColors.volt),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -257,7 +258,7 @@ class _TechniciansList extends StatelessWidget {
                                 .titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                       ),
-                      if (t.verified) _badge('فني موثّق', AmpereColors.volt),
+                      if (t.verified) const AmpereBadge('فني موثّق', AmpereColors.volt),
                     ],
                   ),
                   Text(t.specialty.label,
@@ -291,15 +292,4 @@ class _TechniciansList extends StatelessWidget {
   }
 }
 
-Widget _badge(String label, Color color) => Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withOpacity(.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(.4)),
-      ),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 11, color: color, fontWeight: FontWeight.w700)),
-    );
+

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/info_row.dart';
+import '../../../core/widgets/screen_description.dart';
 import '../../report/presentation/report_card.dart';
 import '../../viral/truth_paper.dart';
 import '../domain/bill_calculator.dart';
@@ -55,12 +57,8 @@ class _BillScreenState extends State<BillScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
+          const ScreenDescription(
             'قارن فاتورتك بشرائح وزارة الكهرباء — واكتشف إن كنت تدفع زيادة.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AmpereColors.darkMuted),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -115,13 +113,13 @@ class _BillScreenState extends State<BillScreen> {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall),
                     const Divider(height: 24),
-                    _row('الاستهلاك', fmtKwh(_result!.consumptionKwh)),
-                    _row('شريحتك', _result!.tierLabel),
-                    _row('سعر فعلي', '${_result!.effectiveRate.round()} د.ع/كواط·س'),
+                    InfoRow('الاستهلاك', fmtKwh(_result!.consumptionKwh)),
+                    InfoRow('شريحتك', _result!.tierLabel),
+                    InfoRow('سعر فعلي', '${_result!.effectiveRate.round()} د.ع/كواط·س'),
                     if (_result!.actualBill != null) ...[
-                      _row('المكتوب بالفاتورة', iqd(_result!.actualBill!)),
+                      InfoRow('المكتوب بالفاتورة', iqd(_result!.actualBill!)),
                       if (_result!.difference != null)
-                        _row('الفرق', iqd(_result!.difference!.abs()),
+                        InfoRow('الفرق', iqd(_result!.difference!.abs()),
                             color: _result!.isOvercharged == true
                                 ? AmpereColors.overload
                                 : AmpereColors.charge),
@@ -161,14 +159,4 @@ class _BillScreenState extends State<BillScreen> {
     );
   }
 
-  Widget _row(String l, String v, {Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Expanded(child: Text(l)),
-          Text(v,
-              style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: color ?? AmpereColors.charge)),
-        ]),
-      );
 }
