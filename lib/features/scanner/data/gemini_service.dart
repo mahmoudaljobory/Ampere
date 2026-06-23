@@ -34,7 +34,7 @@ class GeminiScanService {
     }
 
     final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/${AppConfig.geminiModel}:generateContent?key=${AppConfig.geminiApiKey}');
+        'https://generativelanguage.googleapis.com/v1beta/models/${AppConfig.geminiModel}:generateContent');
 
     final body = jsonEncode({
       'contents': [
@@ -53,9 +53,14 @@ class GeminiScanService {
       'generationConfig': {'temperature': 0.1}
     });
 
-    final res = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
-        .timeout(const Duration(seconds: 30));
+    final res = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': AppConfig.geminiApiKey,
+      },
+      body: body,
+    ).timeout(const Duration(seconds: 30));
 
     if (res.statusCode != 200) {
       throw ScanException('فشل الاتصال بالخدمة (${res.statusCode})');
