@@ -4,6 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/domain/iraqi_electricity_tariff.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/bottom_sheet_scaffold.dart';
+import '../../../core/widgets/device_picker_sheet.dart';
+import '../../../core/widgets/info_row.dart';
+import '../../../core/widgets/screen_description.dart';
+import '../../../core/widgets/section_label.dart';
 import '../../profile/domain/home_device.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../../viral/presentation/viral_hub_screen.dart';
@@ -43,12 +48,8 @@ class AmpereScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Text(
+              const ScreenDescription(
                 'اختر الجهاز واعرف كم يسحب وكم يكلفك شهرياً — حسب شرائح جباية وزارة الكهرباء العراقية.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: AmpereColors.darkMuted),
               ),
               const SizedBox(height: 16),
               _DevicePicker(
@@ -56,12 +57,8 @@ class AmpereScreen extends StatelessWidget {
                 onPick: cubit.selectDevice,
               ),
               const SizedBox(height: 16),
-              Text(
+              SectionLabel(
                 'ساعات التشغيل اليومية: ${state.hoursPerDay.toStringAsFixed(0)} ساعة',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               Slider(
                 value: state.hoursPerDay,
@@ -97,14 +94,9 @@ class AmpereScreen extends StatelessWidget {
     double hours = s.nationalHoursPerDay;
     var billingType = s.billingType;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(
-          builder: (ctx, setSheet) => SingleChildScrollView(
+    showAmpereBottomSheet(
+      context,
+      builder: (ctx, setSheet) => SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,8 +176,6 @@ class AmpereScreen extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }
@@ -249,44 +239,9 @@ class _DevicePicker extends StatelessWidget {
   }
 
   void _open(BuildContext context) {
-    final cubit = context.read<AmpereCubit>();
-    final byCategory = <String, List<Device>>{};
-    for (final d in cubit.catalog) {
-      byCategory.putIfAbsent(d.category, () => []).add(d);
-    }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .75,
-        builder: (ctx, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.all(16),
-          children: [
-            for (final entry in byCategory.entries) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(entry.key,
-                    style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                        color: AmpereColors.volt, fontWeight: FontWeight.w700)),
-              ),
-              ...entry.value.map((d) => ListTile(
-                    title: Text(d.name),
-                    trailing: Text('${d.watts.round()} واط',
-                        style: Theme.of(ctx)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AmpereColors.darkMuted)),
-                    onTap: () {
-                      onPick(d);
-                      Navigator.pop(ctx);
-                    },
-                  )),
-            ],
-          ],
-        ),
-      ),
+    showDevicePickerSheet(
+      context,
+      onPick: (d) => onPick(d),
     );
   }
 }
@@ -325,23 +280,22 @@ class _CostResultCard extends StatelessWidget {
                     .bodySmall
                     ?.copyWith(color: AmpereColors.darkMuted)),
             const Divider(height: 28),
-            _row(context, 'السحب أثناء التشغيل', amps(result.runningAmps)),
+            InfoRow('السحب أثناء التشغيل', amps(result.runningAmps)),
             if (result.startupAmps > result.runningAmps * 1.2)
-              _row(context, 'سحب لحظة الإقلاع', amps(result.startupAmps),
+              InfoRow('سحب لحظة الإقلاع', amps(result.startupAmps),
                   color: AmpereColors.warn),
-            _row(context, 'أمبيرات المولدة اللازمة',
+            InfoRow('أمبيرات المولدة اللازمة',
                 '${result.generatorAmpsNeeded} أمبير'),
-            _row(context, 'الاستهلاك الشهري', fmtKwh(result.monthlyKwh)),
-            _row(context, 'حصة الوطني', fmtKwh(result.nationalMonthlyKwh)),
-            _row(context, 'كلفة الوطني (شرائح)', iqd(result.nationalMonthlyCost)),
+            InfoRow('الاستهلاك الشهري', fmtKwh(result.monthlyKwh)),
+            InfoRow('حصة الوطني', fmtKwh(result.nationalMonthlyKwh)),
+            InfoRow('كلفة الوطني (شرائح)', iqd(result.nationalMonthlyCost)),
             if (effectiveRate > 0)
-              _row(
-                context,
+              InfoRow(
                 'سعر فعلي للوطني',
                 '${effectiveRate.round()} د.ع/كواط·س',
                 color: AmpereColors.darkMuted,
               ),
-            _row(context, 'حصة المولدة', iqd(result.generatorMonthlyCost)),
+            InfoRow('حصة المولدة', iqd(result.generatorMonthlyCost)),
             if (result.nationalTierLines.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('موقعك في الشرائح بعد إضافة الجهاز',
@@ -409,18 +363,4 @@ class _CostResultCard extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String label, String value,
-          {Color? color}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            Text(value,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: color ?? AmpereColors.charge)),
-          ],
-        ),
-      );
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ampere_badge.dart';
+import '../../../core/widgets/bottom_sheet_scaffold.dart';
 import '../../directory/domain/listing.dart';
 import '../domain/admin_models.dart';
 import 'cubit/admin_cubit.dart';
@@ -255,14 +257,9 @@ class _BannersTab extends StatelessWidget {
     final action = TextEditingController(text: existing?.actionLabel ?? '');
     var priority = (existing?.priority ?? 0).toDouble();
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(
-          builder: (ctx, setS) => Column(
+    showAmpereBottomSheet(
+      context,
+      builder: (ctx, setS) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(existing == null ? 'بنر جديد' : 'تعديل البنر',
@@ -312,8 +309,6 @@ class _BannersTab extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -501,9 +496,9 @@ class _ListingAdminCard extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w700)),
                 ),
                 if (listing.featured)
-                  const _Badge('مُختار', AmpereColors.warn),
+                  const AmpereBadge('مُختار', AmpereColors.warn),
                 if (listing.verified)
-                  const _Badge('موثّق', AmpereColors.volt),
+                  const AmpereBadge('موثّق', AmpereColors.volt),
               ],
             ),
             Text(listing.category.label,
@@ -589,7 +584,7 @@ class _TechniciansAdmin extends StatelessWidget {
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700))),
                             if (t.verified)
-                              const _Badge('موثّق', AmpereColors.volt),
+                              const AmpereBadge('موثّق', AmpereColors.volt),
                           ],
                         ),
                         SwitchListTile(
@@ -627,22 +622,4 @@ class _TechniciansAdmin extends StatelessWidget {
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.label, this.color);
-  final String label;
-  final Color color;
 
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(left: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withOpacity(.15),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withOpacity(.5)),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 11, color: color, fontWeight: FontWeight.w700)),
-      );
-}

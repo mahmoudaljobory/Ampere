@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/alert_box.dart';
+import '../../../core/widgets/bottom_sheet_scaffold.dart';
+import '../../../core/widgets/screen_description.dart';
 import '../data/inverter_source.dart';
 import '../domain/telemetry.dart';
 import 'cubit/monitor_cubit.dart';
@@ -46,15 +49,10 @@ class _ConnectPrompt extends StatelessWidget {
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text(
+          const ScreenDescription(
             'راقب الإنتاج والبطارية والأحمال لحظة بلحظة.\n'
             'يدعم الانفرترات ذات الواي فاي المدمج أو عبر محوّل RS485→WiFi '
             'بمنفذ المودبس — متوفر بالأسواق بسعر بسيط.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AmpereColors.darkMuted),
           ),
           const SizedBox(height: 28),
           ElevatedButton.icon(
@@ -80,14 +78,9 @@ class _ConnectPrompt extends StatelessWidget {
     final unit = TextEditingController(text: '1');
     RegisterMap map = RegisterMap.deyeLv;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(
-          builder: (ctx, setSheet) => Column(
+    showAmpereBottomSheet(
+      context,
+      builder: (ctx, setSheet) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -146,8 +139,6 @@ class _ConnectPrompt extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -208,21 +199,10 @@ class _Dashboard extends StatelessWidget {
         _EnergyFlow(t: t),
         const SizedBox(height: 8),
         if (t.socCritical)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AmpereColors.overload.withOpacity(.12),
-              borderRadius: BorderRadius.circular(14),
-              border:
-                  Border.all(color: AmpereColors.overload.withOpacity(.5)),
-            ),
-            child: const Row(children: [
-              Icon(Icons.battery_alert, color: AmpereColors.overload),
-              SizedBox(width: 10),
-              Expanded(
-                  child: Text(
-                      'البطارية واطئة — خفف الأحمال أو شغّل مصدراً بديلاً')),
-            ]),
+          const AlertBox(
+            color: AmpereColors.overload,
+            icon: Icons.battery_alert,
+            text: 'البطارية واطئة — خفف الأحمال أو شغّل مصدراً بديلاً',
           ),
         const SizedBox(height: 8),
         Row(children: [

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/breakdown_list.dart';
+import '../../../core/widgets/screen_description.dart';
+import '../../../core/widgets/section_label.dart';
+import '../../../core/widgets/stat_column.dart';
 import '../../admin/presentation/widgets/promo_banner_strip.dart';
 import '../../report/presentation/report_card.dart';
 import '../domain/cooling_calculator.dart';
@@ -63,12 +67,8 @@ class _CoolingScreenState extends State<CoolingScreen> {
         children: [
           const PromoBannerStrip(placement: 'cooling'),
           const PromoAnnouncementStrip(),
-          Text(
+          const ScreenDescription(
             'لا تخمّن سعة المكيف — احسبها على ظروف غرفتك وصيف العراق.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AmpereColors.darkMuted),
           ),
           const SizedBox(height: 16),
           Row(children: [
@@ -89,7 +89,7 @@ class _CoolingScreenState extends State<CoolingScreen> {
             ),
           ]),
           const SizedBox(height: 16),
-          _label(context, 'ارتفاع السقف: ${_height.toStringAsFixed(1)} م'),
+          SectionLabel('ارتفاع السقف: ${_height.toStringAsFixed(1)} م'),
           Slider(
             value: _height,
             min: 2.5,
@@ -98,7 +98,7 @@ class _CoolingScreenState extends State<CoolingScreen> {
             label: '${_height.toStringAsFixed(1)} م',
             onChanged: (v) => setState(() => _height = v),
           ),
-          _label(context, 'اتجاه أكبر واجهة للشمس'),
+          const SectionLabel('اتجاه أكبر واجهة للشمس'),
           const SizedBox(height: 8),
           SegmentedButton<SunExposure>(
             segments: const [
@@ -131,7 +131,7 @@ class _CoolingScreenState extends State<CoolingScreen> {
           ),
           Row(
             children: [
-              _label(context, 'عدد الأشخاص المعتاد: $_occupants'),
+              SectionLabel('عدد الأشخاص المعتاد: $_occupants'),
               const Spacer(),
               IconButton(
                 onPressed: () =>
@@ -165,13 +165,6 @@ class _CoolingScreenState extends State<CoolingScreen> {
     );
   }
 
-  Widget _label(BuildContext context, String text) => Text(
-        text,
-        style: Theme.of(context)
-            .textTheme
-            .titleSmall
-            ?.copyWith(fontWeight: FontWeight.w600),
-      );
 }
 
 class _CoolingResultCard extends StatelessWidget {
@@ -215,13 +208,26 @@ class _CoolingResultCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _miniStat(context, 'سحب عادي',
-                      '${result.estimatedAmps.toStringAsFixed(1)} أمبير'),
+                  child: StatColumn(
+                    label: 'سحب عادي',
+                    value: '${result.estimatedAmps.toStringAsFixed(1)} أمبير',
+                    color: AmpereColors.volt,
+                    valueStyle: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(color: AmpereColors.volt, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 Expanded(
-                  child: _miniStat(context, 'سحب انفرتر',
-                      '${result.estimatedAmpsInverter.toStringAsFixed(1)} أمبير',
-                      color: AmpereColors.charge),
+                  child: StatColumn(
+                    label: 'سحب انفرتر',
+                    value: '${result.estimatedAmpsInverter.toStringAsFixed(1)} أمبير',
+                    color: AmpereColors.charge,
+                    valueStyle: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(color: AmpereColors.charge, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -232,20 +238,7 @@ class _CoolingResultCard extends StatelessWidget {
                     .titleSmall
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            ...result.breakdown.map((b) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.check,
-                          size: 16, color: AmpereColors.charge),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: Text(b,
-                              style: Theme.of(context).textTheme.bodySmall)),
-                    ],
-                  ),
-                )),
+            ...buildBreakdownList(result.breakdown),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => shareReportCard(
@@ -272,17 +265,4 @@ class _CoolingResultCard extends StatelessWidget {
     );
   }
 
-  Widget _miniStat(BuildContext context, String label, String value,
-          {Color color = AmpereColors.volt}) =>
-      Column(
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 4),
-          Text(value,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.w700)),
-        ],
-      );
 }

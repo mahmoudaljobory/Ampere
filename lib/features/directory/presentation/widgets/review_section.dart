@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/ampere_badge.dart';
+import '../../../../core/widgets/bottom_sheet_scaffold.dart';
 import '../../domain/listing.dart';
 
 /// قسم التقييمات — يُستخدم لشاشتي المعارض والفنيين.
@@ -91,14 +93,9 @@ class ReviewSection extends StatelessWidget {
   void _openAddReview(BuildContext context) {
     int rating = 5;
     final controller = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(
-          builder: (ctx, setSheet) => Column(
+    showAmpereBottomSheet(
+      context,
+      builder: (ctx, setSheet) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -146,20 +143,15 @@ class ReviewSection extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 
   void _openReportSheet(BuildContext context) {
     final controller = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: Column(
+    showAmpereBottomSheet(
+      context,
+      stateful: false,
+      builder: (ctx, _) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -191,7 +183,6 @@ class ReviewSection extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -224,16 +215,7 @@ class _ReviewTile extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (review.verifiedPurchase) ...[
                     const SizedBox(width: 6),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AmpereColors.charge.withOpacity(.12),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('تجربة موثقة',
-                          style: TextStyle(fontSize: 10, color: AmpereColors.charge)),
-                    ),
+                    const AmpereBadge('تجربة موثقة', AmpereColors.charge),
                   ],
                   const Spacer(),
                   Row(

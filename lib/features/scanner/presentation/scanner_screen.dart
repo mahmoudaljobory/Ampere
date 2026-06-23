@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/info_row.dart';
+import '../../../core/widgets/screen_description.dart';
 import '../../ampere/presentation/cubit/ampere_cubit.dart';
 import '../../profile/domain/home_device.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
@@ -65,13 +67,8 @@ class _Idle extends StatelessWidget {
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          Text(
+          const ScreenDescription(
             'اللوحة المعدنية الصغيرة على جانب الجهاز أو خلفه — قرّب الكاميرا حتى تكون الأرقام واضحة.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AmpereColors.darkMuted),
           ),
           const SizedBox(height: 32),
           if (defaultTargetPlatform != TargetPlatform.android &&
@@ -82,13 +79,8 @@ class _Idle extends StatelessWidget {
               label: const Text('اختر صورة اللوحة'),
             ),
             const SizedBox(height: 12),
-            Text(
+            const ScreenDescription(
               'الكاميرا المباشرة غير مدعومة على سطح المكتب — اختر صورة محفوظة.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AmpereColors.darkMuted),
             ),
           ] else ...[
             ElevatedButton.icon(
@@ -235,13 +227,13 @@ class _SuccessState extends State<_Success> {
                   ],
                 ),
                 const Divider(height: 28),
-                _row(context, 'القدرة الحقيقية', '${result.watts.round()} واط'),
-                _row(context, 'السحب التقريبي',
+                InfoRow('القدرة الحقيقية', '${result.watts.round()} واط'),
+                InfoRow('السحب التقريبي',
                     '${amps.toStringAsFixed(1)} أمبير'),
-                _row(context, 'الفولتية', '${result.volts.round()} فولت'),
+                InfoRow('الفولتية', '${result.volts.round()} فولت'),
                 if (result.notes != null)
-                  _row(context, 'ملاحظة', result.notes!,
-                      color: AmpereColors.warn),
+                  InfoRow('ملاحظة', result.notes!,
+                      color: AmpereColors.warn, flexibleValue: true),
               ],
             ),
           ),
@@ -340,15 +332,4 @@ class _SuccessState extends State<_Success> {
     );
   }
 
-  Widget _row(BuildContext context, String label, String value,
-          {Color color = AmpereColors.volt}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Expanded(child: Text(label)),
-          Flexible(
-              child: Text(value,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: color))),
-        ]),
-      );
 }
