@@ -22,11 +22,21 @@ class _OutageMapScreenState extends State<OutageMapScreen> {
   }
 
   Future<void> _load() async {
-    _repo ??= await OutageRepository.create();
-    setState(() {
-      _summaries = _repo!.summaries();
-      _loading = false;
-    });
+    try {
+      _repo ??= await OutageRepository.create();
+      if (!mounted) return;
+      setState(() {
+        _summaries = _repo!.summaries();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('تعذر تحميل التقارير — حاول مجدداً')),
+      );
+    }
   }
 
   Future<void> _report() async {

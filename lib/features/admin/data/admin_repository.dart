@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/utils/logger.dart';
 import '../../directory/data/seed_data.dart';
 import '../../directory/domain/listing.dart';
 import '../domain/admin_models.dart';
@@ -93,8 +94,14 @@ class AdminRepository {
     if (raw == null) {
       return {for (final f in AppFeature.values) f.key: true};
     }
-    final map = jsonDecode(raw) as Map<String, dynamic>;
-    return map.map((k, v) => MapEntry(k, v as bool));
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return map.map((k, v) => MapEntry(k, v as bool));
+    } catch (e, st) {
+      AppLogger.error('AdminRepo', 'corrupt feature flags — resetting', e, st);
+      _prefs.remove(_kFlags);
+      return {for (final f in AppFeature.values) f.key: true};
+    }
   }
 
   Future<void> saveFeatureFlags(Map<String, bool> flags) =>
@@ -108,6 +115,7 @@ class AdminRepository {
   List<PromoBanner> loadBanners() => _decodeList(
         _prefs.getString(_kBanners),
         (j) => PromoBanner.fromJson(j),
+        debugLabel: 'banners',
       );
 
   Future<void> saveBanners(List<PromoBanner> items) => _prefs.setString(
@@ -118,6 +126,7 @@ class AdminRepository {
   List<PromoAnnouncement> loadAnnouncements() => _decodeList(
         _prefs.getString(_kAnnouncements),
         (j) => PromoAnnouncement.fromJson(j),
+        debugLabel: 'announcements',
       );
 
   Future<void> saveAnnouncements(List<PromoAnnouncement> items) =>
@@ -131,6 +140,7 @@ class AdminRepository {
   List<Listing> loadListings() => _decodeList(
         _prefs.getString(_kListings),
         (j) => Listing.fromJson(j),
+        debugLabel: 'listings',
       );
 
   Future<void> saveListings(List<Listing> items) => _prefs.setString(
@@ -141,6 +151,7 @@ class AdminRepository {
   List<Technician> loadTechnicians() => _decodeList(
         _prefs.getString(_kTechnicians),
         (j) => Technician.fromJson(j),
+        debugLabel: 'technicians',
       );
 
   Future<void> saveTechnicians(List<Technician> items) => _prefs.setString(
@@ -182,10 +193,17 @@ class AdminRepository {
 
   List<T> _decodeList<T>(
     String? raw,
-    T Function(Map<String, dynamic>) fromJson,
-  ) {
+    T Function(Map<String, dynamic>) fromJson, {
+    String debugLabel = 'list',
+  }) {
     if (raw == null) return [];
-    final list = jsonDecode(raw) as List;
-    return list.map((e) => fromJson(e as Map<String, dynamic>)).toList();
+    try {
+      final list = jsonDecode(raw) as List;
+      return list.map((e) => fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e, st) {
+      AppLogger.error(
+          'AdminRepo', 'corrupt $debugLabel data — returning empty', e, st);
+      return [];
+    }
   }
 }

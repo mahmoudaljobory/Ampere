@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../../ampere/domain/cost_calculator.dart';
 import '../../data/profile_repository.dart';
 import '../../domain/home_device.dart';
@@ -80,6 +81,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       ));
 
   Future<void> addDevice(HomeDevice d) async {
+    final previous = state;
     final list = [...state.devices];
     final i = list.indexWhere((e) => e.deviceId == d.deviceId);
     if (i >= 0) {
@@ -88,22 +90,40 @@ class ProfileCubit extends Cubit<ProfileState> {
       list.add(d);
     }
     emit(state.copyWith(devices: list));
-    await _repo.saveDevices(list);
+    try {
+      await _repo.saveDevices(list);
+    } catch (e, st) {
+      AppLogger.error('ProfileCubit', 'save failed after addDevice', e, st);
+      emit(previous);
+    }
   }
 
   Future<void> removeDevice(String deviceId) async {
+    final previous = state;
     final list = state.devices.where((e) => e.deviceId != deviceId).toList();
     emit(state.copyWith(devices: list));
-    await _repo.saveDevices(list);
+    try {
+      await _repo.saveDevices(list);
+    } catch (e, st) {
+      AppLogger.error('ProfileCubit', 'save failed after removeDevice', e, st);
+      emit(previous);
+    }
   }
 
   Future<void> changeQuantity(String deviceId, int qty) async {
     if (qty <= 0) return removeDevice(deviceId);
+    final previous = state;
     final list = state.devices
         .map((e) => e.deviceId == deviceId ? e.copyWith(quantity: qty) : e)
         .toList();
     emit(state.copyWith(devices: list));
-    await _repo.saveDevices(list);
+    try {
+      await _repo.saveDevices(list);
+    } catch (e, st) {
+      AppLogger.error(
+          'ProfileCubit', 'save failed after changeQuantity', e, st);
+      emit(previous);
+    }
   }
 
   Future<void> setCapacity({
@@ -112,15 +132,21 @@ class ProfileCubit extends Cubit<ProfileState> {
     required double ampPrice,
     required double nationalHours,
   }) async {
+    final previous = state;
     emit(state.copyWith(
         nationalAmps: national,
         generatorAmps: generator,
         ampPrice: ampPrice,
         nationalHoursPerDay: nationalHours));
-    await _repo.saveCapacity(
-        national: national,
-        generator: generator,
-        ampPrice: ampPrice,
-        nationalHours: nationalHours);
+    try {
+      await _repo.saveCapacity(
+          national: national,
+          generator: generator,
+          ampPrice: ampPrice,
+          nationalHours: nationalHours);
+    } catch (e, st) {
+      AppLogger.error('ProfileCubit', 'save failed after setCapacity', e, st);
+      emit(previous);
+    }
   }
 }

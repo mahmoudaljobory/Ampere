@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -53,9 +54,15 @@ class GeminiScanService {
       'generationConfig': {'temperature': 0.1}
     });
 
-    final res = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
-        .timeout(const Duration(seconds: 30));
+    final http.Response res;
+    try {
+      res = await http
+          .post(uri,
+              headers: {'Content-Type': 'application/json'}, body: body)
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      throw ScanException('انتهت مهلة الاتصال — تحقق من الإنترنت وحاول مجدداً');
+    }
 
     if (res.statusCode != 200) {
       throw ScanException('فشل الاتصال بالخدمة (${res.statusCode})');
