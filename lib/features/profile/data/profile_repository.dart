@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/utils/logger.dart';
 import '../domain/home_device.dart';
 
 /// تخزين محلي لملف البيت — يعمل بدون إنترنت وبدون تسجيل حساب
@@ -22,10 +23,16 @@ class ProfileRepository {
   List<HomeDevice> loadDevices() {
     final raw = _prefs.getString(_kDevices);
     if (raw == null) return [];
-    final list = jsonDecode(raw) as List;
-    return list
-        .map((e) => HomeDevice.fromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .map((e) => HomeDevice.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e, st) {
+      AppLogger.error('ProfileRepo', 'corrupt device data — resetting', e, st);
+      _prefs.remove(_kDevices);
+      return [];
+    }
   }
 
   Future<void> saveDevices(List<HomeDevice> devices) async {

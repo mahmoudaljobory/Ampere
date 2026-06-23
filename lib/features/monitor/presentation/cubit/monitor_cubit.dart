@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../data/inverter_source.dart';
 import '../../domain/telemetry.dart';
 
@@ -58,7 +59,8 @@ class MonitorCubit extends Cubit<MonitorState> {
       emit(state.copyWith(status: MonitorStatus.live));
       _timer = Timer.periodic(const Duration(seconds: 3), (_) => _poll());
       await _poll();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.error('MonitorCubit', 'connect failed', e, st);
       emit(state.copyWith(
         status: MonitorStatus.error,
         errorMessage: 'تعذر الاتصال: تأكد أن الموبايل والانفرتر على نفس الشبكة '
@@ -76,7 +78,8 @@ class MonitorCubit extends Cubit<MonitorState> {
       if (history.length > 60) history.removeAt(0);
       emit(state.copyWith(
           status: MonitorStatus.live, telemetry: t, history: history));
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('MonitorCubit', 'polling read failed', e, st);
       emit(state.copyWith(
         status: MonitorStatus.error,
         errorMessage: 'انقطعت القراءة من الانفرتر — جارٍ إعادة المحاولة',

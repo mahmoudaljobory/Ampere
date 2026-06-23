@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/utils/logger.dart';
+
 class OutageReport {
   const OutageReport({
     required this.id,
@@ -89,9 +91,16 @@ class OutageRepository {
   List<OutageReport> loadAll() {
     final raw = _prefs.getString(_k);
     if (raw == null) return [];
-    return (jsonDecode(raw) as List)
-        .map((e) => OutageReport.fromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      return (jsonDecode(raw) as List)
+          .map((e) => OutageReport.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e, st) {
+      AppLogger.error(
+          'OutageRepo', 'corrupt outage data — resetting', e, st);
+      _prefs.remove(_k);
+      return [];
+    }
   }
 
   Future<void> addReport(OutageReport r) async {

@@ -55,9 +55,10 @@ Future<void> shareReportCard(BuildContext context, ReportCardData data) async {
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: 3);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (bytes == null) throw StateError('فشل تحويل الصورة');
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/ampere_truth.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
+    await file.writeAsBytes(bytes.buffer.asUint8List());
 
     final shareText = StringBuffer('⚡ ورقة الحقيقة — أمبير\n');
     if (data.areaName != null) shareText.writeln('📍 ${data.areaName}');
@@ -66,6 +67,12 @@ Future<void> shareReportCard(BuildContext context, ReportCardData data) async {
     shareText.writeln('\nاحسبها مجاناً بتطبيق أمبير — لا تخمّن الكهرباء');
 
     await Share.shareXFiles([XFile(file.path)], text: shareText.toString());
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذرت المشاركة — حاول مجدداً')),
+      );
+    }
   } finally {
     overlay.remove();
   }
