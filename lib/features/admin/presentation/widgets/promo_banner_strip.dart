@@ -33,7 +33,9 @@ class _BannerTile extends StatelessWidget {
 
   Color _hex(String hex) {
     final h = hex.replaceFirst('#', '');
-    return Color(int.parse('FF$h', radix: 16));
+    final value = int.tryParse('FF$h', radix: 16);
+    if (value == null) return const Color(0xFF000000);
+    return Color(value);
   }
 
   @override

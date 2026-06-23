@@ -18,6 +18,10 @@ class AdminRepository {
   static const _kAnnouncements = 'admin_announcements';
   static const _kListings = 'admin_listings';
   static const _kTechnicians = 'admin_technicians';
+  static const _kFailedAttempts = 'admin_failed_attempts';
+  static const _kLockoutUntil = 'admin_lockout_until';
+  static const _maxAttempts = 5;
+  static const _lockoutDuration = Duration(minutes: 5);
 
   static Future<AdminRepository> create() async {
     final repo = AdminRepository._(await SharedPreferences.getInstance());
@@ -70,10 +74,32 @@ class AdminRepository {
     return DateTime.now().millisecondsSinceEpoch < exp;
   }
 
+  bool get isLockedOut {
+    final until = _prefs.getInt(_kLockoutUntil);
+    if (until == null) return false;
+    return DateTime.now().millisecondsSinceEpoch < until;
+  }
+
   Future<bool> verifyPattern(List<int> pattern) async {
+    if (isLockedOut) return false;
+
     final stored = _prefs.getString(_kPattern);
     if (stored == null) return false;
-    if (_encodePattern(pattern) != stored) return false;
+
+    if (_encodePattern(pattern) != stored) {
+      final attempts = (_prefs.getInt(_kFailedAttempts) ?? 0) + 1;
+      await _prefs.setInt(_kFailedAttempts, attempts);
+      if (attempts >= _maxAttempts) {
+        final lockUntil =
+            DateTime.now().add(_lockoutDuration).millisecondsSinceEpoch;
+        await _prefs.setInt(_kLockoutUntil, lockUntil);
+        await _prefs.setInt(_kFailedAttempts, 0);
+      }
+      return false;
+    }
+
+    await _prefs.setInt(_kFailedAttempts, 0);
+    await _prefs.remove(_kLockoutUntil);
     final exp = DateTime.now().add(const Duration(hours: 4));
     await _prefs.setInt(_kSession, exp.millisecondsSinceEpoch);
     return true;
